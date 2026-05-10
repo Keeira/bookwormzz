@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Perpustakaan Digital - Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            padding: 40px 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .library-icon {
+            text-align: center;
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .login-card h1 {
+            text-align: center;
+            color: #1a1a2e;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .role-selector {
+            margin-bottom: 24px;
+        }
+
+        .role-selector label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .role-selector select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .demo-info {
+            margin-top: 24px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            font-size: 13px;
+            text-align: center;
+            color: #555;
+            border: 1px solid #e9ecef;
+        }
+
+        .demo-info strong {
+            color: #667eea;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .login-card h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="library-icon">📚</div>
+            <h1>Perpustakaan Digital</h1>
+            <p class="subtitle">Sistem Informasi Perpustakaan Modern</p>
+            
+            <div id="errorMsg" class="error-message"></div>
+            
+            <form id="loginForm">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="username" placeholder="Masukkan username" required autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Masukkan password" required>
+                </div>
+                <div class="role-selector">
+                    <label>Login sebagai:</label>
+                    <select id="role">
+                        <option value="user">📖 User / Anggota</option>
+                        <option value="admin">👑 Admin / Petugas</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-login">🚀 Login →</button>
+            </form>
+            
+            <div class="demo-info">
+                <strong>📝 Demo Account:</strong><br>
+                👤 <strong>User:</strong> user / user123<br>
+                👑 <strong>Admin:</strong> admin / admin123
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            BOOKS: 'library_books',
+            MEMBERS: 'library_members',
+            LOANS: 'library_loans',
+            CURRENT_USER: 'library_current_user'
+        };
+
+        function initData() {
+            if (!localStorage.getItem(STORAGE_KEYS.BOOKS)) {
+                const initialBooks = [
+                    { id: 1, title: "Pemrograman Java untuk Pemula", author: "Andi Wijaya", genre: "Pendidikan", isbn: "978-602-1234-01", year: 2023, stock: 3, available: 3 },
+                    { id: 2, title: "Fisika Kuantum", author: "Dr. Budi Santoso", genre: "Ilmiah", isbn: "978-602-1234-02", year: 2022, stock: 2, available: 2 },
+                    { id: 3, title: "Laskar Pelangi", author: "Andrea Hirata", genre: "Novel", isbn: "978-602-1234-03", year: 2005, stock: 4, available: 4 },
+                    { id: 4, title: "Steve Jobs: The Exclusive Biography", author: "Walter Isaacson", genre: "Biografi", isbn: "978-602-1234-04", year: 2011, stock: 2, available: 2 },
+                    { id: 5, title: "One Piece Vol.1", author: "Eiichiro Oda", genre: "Komik", isbn: "978-602-1234-05", year: 1997, stock: 5, available: 5 },
+                    { id: 6, title: "Struktur Data dan Algoritma", author: "Rosa A.S.", genre: "Pendidikan", isbn: "978-602-1234-06", year: 2020, stock: 3, available: 3 },
+                    { id: 7, title: "Bumi Manusia", author: "Pramoedya Ananta Toer", genre: "Novel", isbn: "978-602-1234-07", year: 1980, stock: 3, available: 3 },
+                    { id: 8, title: "Albert Einstein: Biografi", author: "Walter Isaacson", genre: "Biografi", isbn: "978-602-1234-08", year: 2007, stock: 2, available: 2 },
+                    { id: 9, title: "Naruto Vol.1", author: "Masashi Kishimoto", genre: "Komik", isbn: "978-602-1234-09", year: 1999, stock: 4, available: 4 },
+                    { id: 10, title: "Kecerdasan Buatan", author: "Stuart Russell", genre: "Ilmiah", isbn: "978-602-1234-10", year: 2021, stock: 2, available: 2 }
+                ];
+                localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(initialBooks));
+            }
+            
+            if (!localStorage.getItem(STORAGE_KEYS.MEMBERS)) {
+                const initialMembers = [
+                    { id: 1, name: "Budi Santoso", email: "budi@email.com", phones: ["08123456789"], address: "Jl. Merdeka No. 1", username: "user", password: "user123", joinDate: "2024-01-15" }
+                ];
+                localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(initialMembers));
+            }
+            
+            if (!localStorage.getItem(STORAGE_KEYS.LOANS)) {
+                localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify([]));
+            }
+        }
+
+        function getBooks() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKS)); }
+        function getMembers() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS)); }
+        function getCurrentUser() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER)); }
+        function setCurrentUser(user) { localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user)); }
+
+        function login(username, password, role) {
+            if (role === 'admin') {
+                if (username === 'admin' && password === 'admin123') {
+                    setCurrentUser({ id: 0, username: 'admin', name: 'Administrator', role: 'admin' });
+                    return true;
+                }
+            } else {
+                const members = getMembers();
+                const member = members.find(m => m.username === username && m.password === password);
+                if (member) {
+                    setCurrentUser({ id: member.id, username: member.username, name: member.name, role: 'user', phones: member.phones });
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        initData();
+
+        const currentUser = getCurrentUser();
+        if (currentUser) {
+            if (currentUser.role === 'admin') {
+                window.location.href = 'dashboard-admin.html';
+            } else {
+                window.location.href = 'dashboard-user.html';
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            const errorMsg = document.getElementById('errorMsg');
+            
+            if (!username || !password) {
+                errorMsg.textContent = '❌ Username dan password harus diisi!';
+                errorMsg.style.display = 'block';
+                return;
+            }
+            
+            if (login(username, password, role)) {
+                const user = getCurrentUser();
+                if (user.role === 'admin') {
+                    window.location.href = 'dashboard-admin.html';
+                } else {
+                    window.location.href = 'dashboard-user.html';
+                }
+            } else {
+                errorMsg.textContent = '❌ Username atau password salah!';
+                errorMsg.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

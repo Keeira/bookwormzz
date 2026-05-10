@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>User Dashboard - Perpustakaan Digital</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; min-height: 100vh; }
+        .navbar { background: white; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 16px; }
+        .nav-brand { font-size: 20px; font-weight: 700; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .brand-icon { margin-right: 8px; }
+        .nav-user { display: flex; align-items: center; gap: 16px; }
+        .btn-logout { padding: 8px 20px; background: #ef4444; color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 500; transition: all 0.3s; }
+        .btn-logout:hover { background: #dc2626; transform: scale(0.98); }
+        .dashboard-container { display: flex; min-height: calc(100vh - 70px); }
+        .sidebar { width: 260px; background: white; border-radius: 0 24px 24px 0; padding: 24px 0; box-shadow: 2px 0 10px rgba(0,0,0,0.05); }
+        .sidebar-menu { display: flex; flex-direction: column; gap: 8px; }
+        .menu-item { padding: 14px 24px; background: transparent; border: none; text-align: left; font-size: 15px; font-weight: 500; color: #4a5568; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; width: 100%; }
+        .menu-item span:first-child { font-size: 20px; }
+        .menu-item:hover { background: #f3f4f6; color: #667eea; }
+        .menu-item.active { background: linear-gradient(135deg, #667eea20, #764ba220); color: #667eea; border-left: 3px solid #667eea; }
+        .main-content { flex: 1; padding: 32px; overflow-y: auto; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+        .page-header h2 { color: #1a1a2e; font-size: 24px; }
+        .search-filter { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+        .search-input { flex: 1; min-width: 200px; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 14px; }
+        .search-input:focus { outline: none; border-color: #667eea; }
+        .filter-select { padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; cursor: pointer; }
+        .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+        .book-card { background: white; border-radius: 20px; overflow: hidden; transition: all 0.3s; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer; }
+        .book-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .book-cover { height: 180px; background-size: cover; background-position: center; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; font-size: 48px; color: white; background-color: #667eea; }
+        .book-cover-fallback { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .book-info { padding: 20px; }
+        .book-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #1a1a2e; }
+        .book-author { color: #666; font-size: 14px; margin-bottom: 8px; }
+        .book-genre { display: inline-block; padding: 4px 12px; background: #f3f4f6; border-radius: 20px; font-size: 12px; margin-bottom: 12px; }
+        .book-status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-available { background: #10b98120; color: #10b981; }
+        .status-borrowed { background: #f59e0b20; color: #f59e0b; }
+        .btn-borrow { width: 100%; margin-top: 16px; padding: 10px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-borrow:hover { opacity: 0.9; transform: scale(0.98); }
+        .btn-primary { padding: 12px 24px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; transition: all 0.3s; display: inline-block; text-align: center; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .table-container { background: white; border-radius: 20px; overflow-x: auto; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-top: 16px; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; color: #374151; }
+        tr:hover { background: #f9fafb; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .badge-active { background: #3b82f620; color: #3b82f6; }
+        .badge-late { background: #ef444420; color: #ef4444; }
+        .badge-returned { background: #10b98120; color: #10b981; }
+        .profile-card { background: white; border-radius: 24px; padding: 32px; }
+        .profile-card p { margin: 12px 0; padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; border-radius: 24px; padding: 32px; width: 90%; max-width: 500px; max-height: 85vh; overflow-y: auto; animation: modalSlideIn 0.3s ease; }
+        @keyframes modalSlideIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .modal-content .close { float: right; font-size: 28px; font-weight: bold; cursor: pointer; color: #aaa; transition: color 0.2s; }
+        .modal-content .close:hover { color: #000; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; font-size: 14px; }
+        .input-group input, .input-group select { width: 100%; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 14px; }
+        .input-group input:focus, .input-group select:focus { outline: none; border-color: #667eea; }
+        @media (max-width: 768px) {
+            .dashboard-container { flex-direction: column; }
+            .sidebar { width: 100%; border-radius: 0; }
+            .sidebar-menu { flex-direction: row; overflow-x: auto; padding: 0 16px; }
+            .menu-item { white-space: nowrap; }
+            .main-content { padding: 20px; }
+            .books-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><span class="brand-icon">📖</span>Perpustakaan Digital</div>
+        <div class="nav-user"><span>👤 <span id="userName">User</span></span><button class="btn-logout" onclick="window.logout()">Logout</button></div>
+    </nav>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-menu">
+                <button class="menu-item active" data-page="books"><span>📚</span> Daftar Buku</button>
+                <button class="menu-item" data-page="my-loans"><span>📋</span> Peminjamanku</button>
+                <button class="menu-item" data-page="profile"><span>👤</span> Profil Saya</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div id="booksPage" class="page active">
+                <div class="page-header"><h2>📚 Koleksi Buku</h2>
+                    <div class="search-filter">
+                        <input type="text" id="searchBooks" placeholder="Cari judul atau pengarang..." class="search-input">
+                        <select id="genreFilter" class="filter-select">
+                            <option value="">Semua Genre</option>
+                            <option value="Pendidikan">Pendidikan</option>
+                            <option value="Ilmiah">Ilmiah</option>
+                            <option value="Novel">Novel</option>
+                            <option value="Biografi">Biografi</option>
+                            <option value="Komik">Komik</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="booksGrid" class="books-grid"></div>
+            </div>
+            <div id="myLoansPage" class="page">
+                <div class="page-header"><h2>📋 Riwayat Peminjamanku</h2></div>
+                <div id="myLoansTable" class="table-container"></div>
+            </div>
+            <div id="profilePage" class="page">
+                <div class="page-header"><h2>👤 Profil Anggota</h2></div>
+                <div id="profileInfo" class="profile-card"></div>
+            </div>
+        </main>
+    </div>
+    <div id="borrowModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>📖 Pinjam Buku</h3>
+            <div id="borrowForm">
+                <p style="margin: 16px 0;"><strong>Judul:</strong> <span id="borrowBookTitle"></span></p>
+                <div class="input-group">
+                    <label>📅 Tanggal Pinjam:</label>
+                    <input type="date" id="borrowDate" required>
+                </div>
+                <div class="input-group">
+                    <label>⏱️ Lama Pinjam (hari):</label>
+                    <select id="loanDuration">
+                        <option value="3">3 hari</option>
+                        <option value="7" selected>7 hari</option>
+                        <option value="14">14 hari</option>
+                    </select>
+                </div>
+                <button class="btn-primary" id="confirmBorrowBtn" style="width: 100%;">✓ Konfirmasi Pinjam</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const STORAGE_KEYS = { BOOKS: 'library_books', MEMBERS: 'library_members', LOANS: 'library_loans', CURRENT_USER: 'library_current_user' };
+        function getBooks() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKS)); }
+        function saveBooks(books) { localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books)); }
+        function getMembers() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS)); }
+        function getLoans() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.LOANS)); }
+        function saveLoans(loans) { localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans)); }
+        function getCurrentUser() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER)); }
+        function logout() { localStorage.removeItem(STORAGE_KEYS.CURRENT_USER); window.location.href = 'index.html'; }
+        window.logout = logout;
+
+        let currentUser = null, currentBooks = [], currentLoans = [];
+        let currentBorrowBook = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== 'user') { window.location.href = 'index.html'; return; }
+            document.getElementById('userName').textContent = currentUser.name;
+            loadUserData();
+            setupEventListeners();
+
+            // Tombol konfirmasi pinjam
+            const confirmBtn = document.getElementById('confirmBorrowBtn');
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', confirmBorrow);
+            }
+        });
+
+        function loadUserData() { 
+            currentBooks = getBooks(); 
+            currentLoans = getLoans().filter(loan => loan.memberId === currentUser.id && loan.status !== 'returned'); 
+            loadBooks(); 
+            loadMyLoans(); 
+            loadProfile(); 
+        }
+
+        function loadBooks() {
+            const searchTerm = document.getElementById('searchBooks')?.value.toLowerCase() || '';
+            const genreFilter = document.getElementById('genreFilter')?.value || '';
+            let filteredBooks = currentBooks.filter(book => (book.title.toLowerCase().includes(searchTerm) || book.author.toLowerCase().includes(searchTerm)) && (!genreFilter || book.genre === genreFilter));
+            const booksGrid = document.getElementById('booksGrid');
+            if (!booksGrid) return;
+            if (filteredBooks.length === 0) { booksGrid.innerHTML = '<p style="text-align: center; grid-column: 1/-1; padding: 40px;">📭 Tidak ada buku yang ditemukan</p>'; return; }
+            const genreIcons = { Pendidikan: '📚', Ilmiah: '🔬', Novel: '📖', Biografi: '👤', Komik: '🎨' };
+            booksGrid.innerHTML = filteredBooks.map(book => {
+                const isBorrowed = currentLoans.some(loan => loan.bookId === book.id);
+                const available = book.available > 0 && !isBorrowed;
+                let coverHtml = '';
+                if (book.cover) {
+                    coverHtml = `<div class="book-cover" style="background-image: url('${book.cover}');"></div>`;
+                } else {
+                    coverHtml = `<div class="book-cover book-cover-fallback">${genreIcons[book.genre] || '📘'}</div>`;
+                }
+                return `<div class="book-card">${coverHtml}<div class="book-info"><div class="book-title">${escapeHtml(book.title)}</div><div class="book-author">✍️ ${escapeHtml(book.author)}</div><div class="book-genre">🏷️ ${book.genre}</div><div class="book-status ${available ? 'status-available' : 'status-borrowed'}">${available ? '✅ Tersedia' : '❌ Dipinjam'}</div>${available ? `<button class="btn-borrow" data-bookid="${book.id}">📖 Pinjam Buku</button>` : ''}</div></div>`;
+            }).join('');
+
+            // Pasang event listener untuk tombol pinjam setelah render
+            document.querySelectorAll('.btn-borrow').forEach(btn => {
+                btn.removeEventListener('click', handleBorrowClick);
+                btn.addEventListener('click', handleBorrowClick);
+            });
+        }
+
+        function handleBorrowClick(e) {
+            const bookId = parseInt(e.currentTarget.getAttribute('data-bookid'));
+            showBorrowModal(bookId);
+        }
+
+        function showBorrowModal(bookId) {
+            const book = currentBooks.find(b => b.id === bookId);
+            if (!book) return;
+            currentBorrowBook = book;
+            document.getElementById('borrowBookTitle').textContent = book.title;
+            // Set default tanggal pinjam = hari ini
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('borrowDate').value = today;
+            document.getElementById('borrowModal').style.display = 'flex';
+        }
+
+        function confirmBorrow() {
+            if (!currentBorrowBook) {
+                alert('❌ Buku tidak valid!');
+                closeModal('borrowModal');
+                return;
+            }
+
+            const borrowDate = document.getElementById('borrowDate').value;
+            if (!borrowDate) {
+                alert('❌ Silakan pilih tanggal pinjam!');
+                return;
+            }
+
+            const duration = parseInt(document.getElementById('loanDuration').value);
+            const dueDateObj = new Date(borrowDate);
+            dueDateObj.setDate(dueDateObj.getDate() + duration);
+            const dueDate = dueDateObj.toISOString().split('T')[0];
+
+            // Cek stok terbaru
+            const booksNow = getBooks();
+            const bookNow = booksNow.find(b => b.id === currentBorrowBook.id);
+            if (!bookNow || bookNow.available <= 0) {
+                alert('❌ Maaf, stok buku sudah habis!');
+                closeModal('borrowModal');
+                loadUserData(); // refresh
+                return;
+            }
+
+            const newLoan = {
+                id: Date.now(),
+                memberId: currentUser.id,
+                bookId: currentBorrowBook.id,
+                borrowDate: borrowDate,
+                dueDate: dueDate,
+                status: 'active',
+                fine: 0
+            };
+
+            const loans = getLoans();
+            loans.push(newLoan);
+            saveLoans(loans);
+
+            // Kurangi stok
+            bookNow.available--;
+            saveBooks(booksNow);
+
+            closeModal('borrowModal');
+            loadUserData();
+            alert(`✅ Buku "${currentBorrowBook.title}" berhasil dipinjam! Jatuh tempo: ${dueDate}`);
+        }
+
+        function loadMyLoans() {
+            const allLoans = getLoans();
+            const myLoans = allLoans.filter(loan => loan.memberId === currentUser.id);
+            const container = document.getElementById('myLoansTable');
+            if (!container) return;
+            if (myLoans.length === 0) {
+                container.innerHTML = '<p style="text-align: center; padding: 40px;">📭 Belum ada peminjaman</p>';
+                return;
+            }
+            const books = getBooks();
+            // Urutkan berdasarkan tanggal pinjam terbaru
+            myLoans.sort((a,b) => new Date(b.borrowDate) - new Date(a.borrowDate));
+            const tableHtml = `
+                <table>
+                    <thead>
+                        <tr><th>Buku</th><th>Tanggal Pinjam</th><th>Jatuh Tempo</th><th>Status</th><th>Denda</th></tr>
+                    </thead>
+                    <tbody>
+                        ${myLoans.map(loan => {
+                            const book = books.find(b => b.id === loan.bookId);
+                            const bookTitle = book ? escapeHtml(book.title) : 'Tidak diketahui';
+                            let statusClass = 'badge-active';
+                            let statusText = 'Aktif';
+                            if (loan.status === 'late') { statusClass = 'badge-late'; statusText = 'Terlambat'; }
+                            else if (loan.status === 'returned') { statusClass = 'badge-returned'; statusText = 'Dikembalikan'; }
+                            else {
+                                // cek apakah terlambat berdasarkan tanggal
+                                const today = new Date().toISOString().split('T')[0];
+                                if (loan.dueDate < today && loan.status !== 'returned') statusClass = 'badge-late';
+                            }
+                            const fineAmount = loan.fine ? `Rp ${loan.fine.toLocaleString()}` : '-';
+                            return `<tr><td>${bookTitle}</td><td>${loan.borrowDate}</td><td>${loan.dueDate}</td><td><span class="badge ${statusClass}">${statusText}</span></td><td>${fineAmount}</td></tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            container.innerHTML = tableHtml;
+        }
+
+        function loadProfile() {
+            const member = getMembers().find(m => m.id === currentUser.id);
+            if (!member) return;
+            const container = document.getElementById('profileInfo');
+            if (!container) return;
+            container.innerHTML = `
+                <p><strong>👤 Nama:</strong> ${escapeHtml(member.name)}</p>
+                <p><strong>📧 Email:</strong> ${escapeHtml(member.email)}</p>
+                <p><strong>📞 No. Telepon:</strong> ${member.phones.join(', ')}</p>
+                <p><strong>📍 Alamat:</strong> ${escapeHtml(member.address || '-')}</p>
+                <p><strong>📅 Bergabung sejak:</strong> ${member.joinDate}</p>
+            `;
+        }
+
+        function setupEventListeners() {
+            const searchInput = document.getElementById('searchBooks');
+            if (searchInput) searchInput.addEventListener('input', () => loadBooks());
+            const genreFilter = document.getElementById('genreFilter');
+            if (genreFilter) genreFilter.addEventListener('change', () => loadBooks());
+
+            // Modal close
+            document.querySelectorAll('.close, .modal').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('close') || e.target === e.target.closest('.modal')) {
+                        const modal = e.target.closest('.modal');
+                        if (modal) closeModal(modal.id);
+                    }
+                });
+            });
+
+            // Sidebar menu
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.dataset.page;
+                    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                    item.classList.add('active');
+                    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                    const pageMap = { 'books': 'booksPage', 'my-loans': 'myLoansPage', 'profile': 'profilePage' };
+                    document.getElementById(pageMap[page]).classList.add('active');
+                });
+            });
+        }
+
+        function closeModal(modalId) {
+            if (modalId) document.getElementById(modalId).style.display = 'none';
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
+        }
+    </script>
+</body>
+</html>
